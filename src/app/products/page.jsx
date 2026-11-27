@@ -29,7 +29,7 @@ function Products() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const supabase = useMemo(() => createClient(), []);
-  const initialRegion = searchParams.get("region") || "dubai";
+  const initialRegion = searchParams.get("region") || "";
   const { user } = useAuth();
   const { t } = useTranslation();
 
@@ -102,9 +102,11 @@ function Products() {
           product_pricing(min_quantity, max_quantity, price),
           product_images(image_url)
         `, { count: "exact" })
-        .eq("region", region)
-        .order("numeric_price", { ascending: sortOrder === "asc" })
+        .order("price", { ascending: sortOrder === "asc", nullsFirst: false })
+        .order("created_at", { ascending: false })
         .range(from, to);
+
+      if (region) query = query.eq("region", region);
 
       if (categoryId) query = query.eq("category_id", categoryId);
 
@@ -166,6 +168,7 @@ function Products() {
           <div className="flex flex-wrap gap-4 items-center">
             <Input placeholder={t("products.searchPlaceholder")} value={searchInput} onChange={handleSearchChange} />
             <select value={region} onChange={(e) => handleRegionChange(e.target.value)} className="border rounded px-3 py-2">
+              <option value="">{t("products.regionAll") || "All Regions"}</option>
               <option value="dubai">{t("products.regionDubai")}</option>
               <option value="china">{t("products.regionChina")}</option>
               <option value="uk">{t("products.regionUk")}</option>

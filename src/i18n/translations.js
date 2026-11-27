@@ -194,6 +194,7 @@ export const translations = {
       regionDubai: "Dubai",
       regionChina: "China",
       regionUk: "UK",
+      regionAll: "All Regions",
     },
     comingSoon: {
       title: "Coming Soon",
@@ -402,6 +403,7 @@ export const translations = {
       regionDubai: "Dubai",
       regionChina: "China",
       regionUk: "Uingereza",
+      regionAll: "Maeneo Yote",
     },
     comingSoon: {
       title: "Inakuja Hivi Karibuni",
@@ -610,6 +612,7 @@ export const translations = {
       regionDubai: "迪拜",
       regionChina: "中国",
       regionUk: "英国",
+      regionAll: "全部地区",
     },
     comingSoon: {
       title: "即将推出",
@@ -818,6 +821,7 @@ export const translations = {
       regionDubai: "دبي",
       regionChina: "الصين",
       regionUk: "المملكة المتحدة",
+      regionAll: "جميع المناطق",
     },
     comingSoon: {
       title: "قريباً",
