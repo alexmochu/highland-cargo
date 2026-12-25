@@ -1,11 +1,18 @@
 "use client"
 
-import { createContext, useContext, useEffect } from "react"
+import { createContext, useContext, useEffect, useRef } from "react"
 import { createClient } from "@/lib/supabase/client"
+import { ensureProfileForUser } from "@/lib/supabase/profile"
 import { useAuthStore } from "@/store/auth-store"
 
 // Create a context with default values
 const AuthContext = createContext()
+
+const EMPTY_PROFILE = {
+  full_name: "",
+  profile_image_url: "",
+  user_type: "",
+}
 
 export function AuthProvider({ children }) {
   const {
@@ -22,28 +29,29 @@ export function AuthProvider({ children }) {
     logout,
   } = useAuthStore()
 
-  const supabase = createClient()
+  const supabaseRef = useRef(null)
+  if (!supabaseRef.current) {
+    supabaseRef.current = createClient()
+  }
+  const supabase = supabaseRef.current
 
   useEffect(() => {
+    const syncUserProfile = async (authUser) => {
+      if (!authUser) {
+        setProfile(EMPTY_PROFILE)
+        return
+      }
+      const profileData = await ensureProfileForUser(supabase, authUser)
+      if (profileData) {
+        setProfile(profileData)
+      }
+    }
+
     const fetchSession = async () => {
       try {
         const { data: userData } = await supabase.auth.getUser()
         setUser(userData.user ?? null)
-
-        if (userData.user) {
-          const { data: profileData, error: profileError } = await supabase
-            .from("profiles")
-            .select("*")
-            .eq("user_id", userData.user.id)
-            .maybeSingle()
-
-          if (profileError) {
-            console.error("Error fetching profile:", profileError.message)
-          } 
-          else if (profileData) {
-            setProfile(profileData)
-          }
-        }
+        await syncUserProfile(userData.user ?? null)
       } catch (err) {
         setError(err instanceof Error ? err.message : "An error occurred during authentication")
       } finally {
@@ -54,29 +62,10 @@ export function AuthProvider({ children }) {
 
     fetchSession()
 
-    const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
-      setUser(session?.user ?? null)
-
-      if (session?.user) {
-        const { data: profileData, error: profileError } = await supabase
-          .from("profiles")
-          .select("*")
-          .eq("user_id", session.user.id)
-          .maybeSingle()
-
-        if (profileError) {
-          console.error("Error fetching profile:", profileError.message)
-        } else if (profileData) {
-          setProfile(profileData)
-        }
-      } else {
-        setProfile({
-          full_name: "",
-          profile_image_url: "",
-          user_type: ""
-        })
-      }
-
+    const { data: authListener } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      const sessionUser = session?.user ?? null
+      setUser(sessionUser)
+      await syncUserProfile(sessionUser)
       setLoading(false)
     })
 

@@ -38,7 +38,7 @@ export async function POST(req) {
       return NextResponse.json({ error: "No user id returned" }, { status: 500 });
     }
 
-    const { error: profErr } = await supabase.from("profiles").insert([{
+    const profileFields = {
       user_id: userId,
       email,
       full_name: full_name || null,
@@ -46,7 +46,17 @@ export async function POST(req) {
       partner_id: role === "partner" ? partner_id || null : null,
       supplier_id: role === "supplier" ? supplier_id || null : null,
       is_admin: role === "admin" ? true : false,
-    }]);
+    };
+
+    const { data: existingProfile } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("user_id", userId)
+      .maybeSingle();
+
+    const { error: profErr } = existingProfile
+      ? await supabase.from("profiles").update(profileFields).eq("user_id", userId)
+      : await supabase.from("profiles").insert([profileFields]);
 
     if (profErr) {
       console.error("profile insert error", profErr);

@@ -1,110 +1,105 @@
 "use client"
 
-import { useEffect } from "react"
+import { useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
+import { ensureProfileForUser } from "@/lib/supabase/profile"
 import { useAuthStore } from "@/store/auth-store"
 
 export default function AuthCallbackPage() {
   const router = useRouter()
-  const supabase = createClient()
+  const supabaseRef = useRef(null)
+  if (!supabaseRef.current) {
+    supabaseRef.current = createClient()
+  }
+  const supabase = supabaseRef.current
+  const handledRef = useRef(false)
   const { setUser, setProfile } = useAuthStore()
 
   useEffect(() => {
-    const createProfileIfNeeded = async (user) => {
-      try {
-        // 1. Check if profile already exists
-        const { data: existingProfile, error: selectError } = await supabase
-          .from("profiles")
-          .select("*")
-          .eq("user_id", user.id)
-          .maybeSingle()
+    if (handledRef.current) return
+    handledRef.current = true
 
-        if (selectError) {
-          console.error("Error checking for existing profile:", selectError.message)
-          return null
-        }
-
-        if (existingProfile) {
-          console.log("Profile already exists, using it.")
-          return existingProfile
-        }
-
-        // 2. Create new profile (for passwordless signups, not invited ones)
-        const fullName = user.user_metadata.full_name || ""
-        const firstName = user.user_metadata.first_name || (fullName ? fullName.split(" ")[0] : "")
-        const lastName = user.user_metadata.last_name || (fullName ? fullName.split(" ").slice(1).join(" ") : "")
-        const avatarUrl = user.user_metadata.avatar_url || ""
-        const email = user.email || ""
-
-        const { data: newProfile, error: insertError } = await supabase
-          .from("profiles")
-          .insert({
-            user_id: user.id,
-            email,
-            full_name: fullName || `${firstName} ${lastName}`.trim(),
-            avatar_url: avatarUrl,
-          })
-          .select()
-          .single()
-
-        if (insertError) {
-          console.error("Error creating profile:", insertError.message)
-          return null
-        }
-
-        console.log("Profile created successfully.")
-        return newProfile
-      } catch (error) {
-        console.error("Error in createProfileIfNeeded:", error)
-        return null
-      }
+    const finalizeUser = async (user) => {
+      if (!user) return
+      setUser(user)
+      const profile = await ensureProfileForUser(supabase, user)
+      if (profile) setProfile(profile)
     }
 
     const handleAuthCallback = async () => {
       try {
         const { hash, searchParams } = new URL(window.location.href)
         const next = searchParams.get("next") || "/dashboard"
+        const hashParams = hash ? new URLSearchParams(hash.replace(/^#/, "")) : null
 
-        // Email invite or magic link flow
-        if (hash) {
-          const params = new URLSearchParams(hash.replace("#", "?"))
-          const access_token = params.get("access_token")
-          const refresh_token = params.get("refresh_token")
+        const authError =
+          searchParams.get("error_description") ||
+          searchParams.get("error") ||
+          hashParams?.get("error_description") ||
+          hashParams?.get("error")
+
+        if (authError) {
+          throw new Error(authError)
+        }
+
+        // Email invite or magic link implicit flow (#access_token=...)
+        if (hashParams) {
+          const access_token = hashParams.get("access_token")
+          const refresh_token = hashParams.get("refresh_token")
 
           if (access_token && refresh_token) {
-            await supabase.auth.setSession({ access_token, refresh_token })
+            const { data, error } = await supabase.auth.setSession({
+              access_token,
+              refresh_token,
+            })
+            if (error) throw error
 
-            const {
-              data: { session },
-            } = await supabase.auth.getSession()
-
-            if (session?.user) {
-              setUser(session.user)
-              const profile = await createProfileIfNeeded(session.user)
-              if (profile) setProfile(profile)
-            }
-
+            await finalizeUser(data.session?.user ?? data.user)
             router.refresh()
             return router.push(next)
           }
         }
 
-        // OAuth / PKCE flow
+        // Email OTP / magic link token_hash flow (?token_hash=...&type=...)
+        const token_hash = searchParams.get("token_hash")
+        const type = searchParams.get("type")
+        if (token_hash && type) {
+          const { data, error } = await supabase.auth.verifyOtp({
+            token_hash,
+            type,
+          })
+          if (error) throw error
+
+          await finalizeUser(data.session?.user ?? data.user)
+          router.refresh()
+          return router.push(next)
+        }
+
+        // OAuth / PKCE flow (?code=...)
         const code = searchParams.get("code")
         if (code) {
-          await supabase.auth.exchangeCodeForSession(code)
-
-          const {
-            data: { session },
-          } = await supabase.auth.getSession()
-
-          if (session?.user) {
-            setUser(session.user)
-            const profile = await createProfileIfNeeded(session.user)
-            if (profile) setProfile(profile)
+          const { data, error } = await supabase.auth.exchangeCodeForSession(code)
+          if (error) {
+            // detectSessionInUrl may have already exchanged the code
+            const { data: existing } = await supabase.auth.getUser()
+            if (!existing?.user) throw error
+            await finalizeUser(existing.user)
+          } else {
+            await finalizeUser(data.session?.user ?? data.user)
           }
 
+          router.refresh()
+          return router.push(next)
+        }
+
+        // Fallback if session was already established by detectSessionInUrl
+        const {
+          data: { user },
+        } = await supabase.auth.getUser()
+
+        if (user) {
+          await finalizeUser(user)
           router.refresh()
           return router.push(next)
         }

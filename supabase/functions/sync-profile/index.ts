@@ -8,34 +8,34 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.50.0";
 
 serve(async (req) => {
   const supabase = createClient(
-    Deno.env.get('URL')!,
-    Deno.env.get('SERVICE_ROLE_KEY')!
+    (Deno.env.get('SUPABASE_URL') || Deno.env.get('URL'))!,
+    (Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || Deno.env.get('SERVICE_ROLE_KEY'))!
   );
 
   const { user } = await req.json();
 
-  if (!user) {
+  if (!user?.id) {
     return new Response(JSON.stringify({ error: 'No user provided' }), { status: 400 });
   }
 
   const { data: profile, error: fetchError } = await supabase
     .from('profiles')
     .select('*')
-    .eq('id', user.id)
-    .single();
+    .eq('user_id', user.id)
+    .maybeSingle();
 
-  if (fetchError && fetchError.code !== 'PGRST116') { // PGRST116: No rows found
+  if (fetchError) {
     return new Response(JSON.stringify({ error: fetchError.message }), { status: 500 });
   }
 
   if (!profile) {
-    const { full_name, avatar_url } = user.user_metadata;
+    const { full_name, avatar_url } = user.user_metadata || {};
 
     const { error: insertError } = await supabase.from('profiles').insert([
       {
-        id: user.id,
-        email: user.email,
-        full_name: full_name || 'New User',
+        user_id: user.id,
+        email: user.email || '',
+        full_name: full_name || null,
         avatar_url: avatar_url || '',
       },
     ]);
