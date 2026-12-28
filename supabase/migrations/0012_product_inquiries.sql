@@ -25,14 +25,17 @@ alter table public.product_inquiries enable row level security;
 grant insert on public.product_inquiries to anon, authenticated;
 grant select, update, delete on public.product_inquiries to authenticated;
 
+drop policy if exists "product_inquiries_public_insert" on public.product_inquiries;
 create policy "product_inquiries_public_insert" on public.product_inquiries
   for insert with check (true);
 
+drop policy if exists "product_inquiries_admin_read" on public.product_inquiries;
 create policy "product_inquiries_admin_read" on public.product_inquiries
   for select using (
     public.is_admin() or public.has_permission('products', 'view')
   );
 
+drop policy if exists "product_inquiries_admin_update" on public.product_inquiries;
 create policy "product_inquiries_admin_update" on public.product_inquiries
   for update using (
     public.is_admin() or public.has_permission('products', 'edit')
@@ -41,6 +44,7 @@ create policy "product_inquiries_admin_update" on public.product_inquiries
     public.is_admin() or public.has_permission('products', 'edit')
   );
 
+drop policy if exists "product_inquiries_admin_delete" on public.product_inquiries;
 create policy "product_inquiries_admin_delete" on public.product_inquiries
   for delete using (
     public.is_admin() or public.has_permission('products', 'delete')
