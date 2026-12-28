@@ -28,17 +28,45 @@ const plexSans = localFont({
 });
 
 const title = 'Highland Cargo Africa: Global Logistic Solutions';
-const description = 'Moving Anything Anywhere, Fast';
+const description = 'Moving Anything Anywhere, Fast — International air & sea freight, global sourcing from Dubai, China, and the UK, and customs clearance across Kenya & East Africa. Request a quote today.';
 const ogImageUrl = getURL('/highland-cargo.png');
+const siteUrl = getURL();
 
 export const metadata = {
-  metadataBase: new URL(getURL()),
+  metadataBase: new URL(siteUrl),
   title,
   description,
+  keywords: [
+    'Highland Cargo Africa',
+    'cargo shipping Kenya',
+    'air freight Nairobi',
+    'sea freight Mombasa',
+    'Dubai to Kenya shipping',
+    'China to Kenya shipping',
+    'UK to Kenya cargo',
+    'global sourcing Africa',
+    'customs clearance East Africa',
+  ],
+  alternates: {
+    canonical: siteUrl,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
+  },
   openGraph: {
     title,
     description,
-    url: getURL(),
+    url: siteUrl,
+    siteName: 'Highland Cargo Africa',
+    type: 'website',
+    locale: 'en_KE',
     images: [
       {
         url: ogImageUrl,
@@ -54,6 +82,12 @@ export const metadata = {
     description,
     images: [ogImageUrl],
   },
+  other: {
+    'geo.region': 'KE-110',
+    'geo.placename': 'Nairobi, Kenya',
+    'geo.position': '-1.2921;36.8219',
+    'ICBM': '-1.2921, 36.8219',
+  },
   icons: {
     icon: "/favicon.png",
   },
@@ -61,10 +95,43 @@ export const metadata = {
 
 const structuredData = {
   "@context": "https://schema.org",
-  "@type": "WebPage",
-  "name": title,
-  "description": description,
-  "url": "https://www.highlandcargoafrica.com",
+  "@graph": [
+    {
+      "@type": ["Organization", "LocalBusiness"],
+      "@id": `${siteUrl}#organization`,
+      "name": "Highland Cargo Africa",
+      "url": siteUrl,
+      "logo": ogImageUrl,
+      "image": ogImageUrl,
+      "description": description,
+      "telephone": "+254707126666",
+      "areaServed": ["Kenya", "East Africa", "United Arab Emirates", "China", "United Kingdom", "Worldwide"],
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Nairobi",
+        "addressCountry": "KE",
+      },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "telephone": "+254707126666",
+        "contactType": "customer service",
+        "areaServed": ["KE", "AE", "CN", "GB"],
+        "availableLanguage": ["English", "Swahili"],
+      },
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${siteUrl}#website`,
+      "url": siteUrl,
+      "name": "Highland Cargo Africa",
+      "publisher": { "@id": `${siteUrl}#organization` },
+      "potentialAction": {
+        "@type": "SearchAction",
+        "target": `${siteUrl}/products?q={search_term_string}`,
+        "query-input": "required name=search_term_string",
+      },
+    },
+  ],
 };
 
 export default function RootLayout({ children }) {

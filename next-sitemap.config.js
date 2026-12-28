@@ -1,9 +1,23 @@
 module.exports = {
-    siteUrl: 'https://higlandcargoafrica.com',
-    generateRobotsTxt: true,
-    sitemapSize: 7000,
-    changefreq: 'weekly',
-    priority: 0.7,
-    generateIndexSitemap: true,
-  };
-  
+  siteUrl: process.env.NEXT_PUBLIC_SITE_URL || 'https://highlandcargoafrica.com',
+  generateRobotsTxt: true,
+  sitemapSize: 7000,
+  changefreq: 'weekly',
+  priority: 0.7,
+  generateIndexSitemap: true,
+  exclude: [
+    '/admin',
+    '/admin/*',
+    '/api/*',
+    '/auth',
+    '/auth/*',
+    '/dashboard',
+    '/choose-role',
+    '/pos',
+    '/pos/*',
+    '/supplier',
+    '/supplier-onboarding',
+    '/partner',
+    '/partner-onboarding',
+  ],
+};

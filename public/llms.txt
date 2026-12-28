@@ -1,0 +1,21 @@
+# Highland Cargo Africa
+
+> Moving Anything Anywhere, Fast — Global logistics, air & sea freight, procurement, and customs clearance connecting Dubai, China, and the UK with Kenya and East Africa.
+
+## Core Services
+- **Air Freight**: Fast air cargo shipping from Dubai (UAE), China, and the UK to Nairobi, Kenya and East Africa.
+- **Sea Freight**: Cost-effective container and consolidated sea cargo via Mombasa Port.
+- **Global Sourcing & Product Catalog**: Verified products from Dubai, China, and UK suppliers with worldwide shipping and secure payments.
+- **Customs Clearance & Warehousing**: End-to-end import/export clearance, storage, and last-mile delivery.
+
+## Key Pages
+- Home: /
+- Product Catalog: /products
+- About Us: /about
+- Services: /services
+- Contact: /contact
+- Documentation: /docs
+
+## Contact
+- Phone: +254 707 126 666
+- Region: Nairobi, Kenya (serving East Africa & worldwide)
