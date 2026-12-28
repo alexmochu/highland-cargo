@@ -42,26 +42,30 @@ export default function useProducts({ pageSize = 10 } = {}) {
 
   const addOrUpdate = async (vals) => {
     if (!editing) {
-      await toast.promise(addAdminProduct(vals), {
-        loading: "Adding product...",
-        success: "Product added",
-        error: "Failed to add product",
-      });
+      try {
+        await addAdminProduct(vals);
+        toast.success("Product added successfully");
+      } catch (e) {
+        toast.error(e?.message || "Failed to add product");
+        throw e;
+      }
     } else {
-      await toast.promise(updateAdminProduct(editing.id, vals), {
-        loading: "Updating product...",
-        success: "Product updated",
-        error: "Failed to update product",
-      });
+      try {
+        await updateAdminProduct(editing.id, vals);
+        toast.success("Product updated successfully");
+      } catch (e) {
+        toast.error(e?.message || "Failed to update product");
+        throw e;
+      }
     }
   };
 
   const remove = async (id) => {
     try {
       await deleteAdminProduct(id);
-      toast.success("Product deleted");
+      toast.success("Product deleted successfully");
     } catch (e) {
-      toast.error("Failed to delete product");
+      toast.error(e?.message || "Failed to delete product");
     }
   };
 

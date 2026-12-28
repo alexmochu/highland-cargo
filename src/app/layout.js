@@ -7,6 +7,7 @@ import { LocaleProvider } from "@/i18n/LocaleProvider";
 import { Header } from "@/components/Header";
 import RevealObserver from "@/components/RevealObserver";
 import { Toaster } from '@/components/ui/toaster'
+import { Toaster as SonnerToaster } from '@/components/ui/sonner'
 import { getURL } from '@/utils/helpers';
 
 // Self-hosted (next/font/local) rather than next/font/google -- fetching
@@ -86,6 +87,7 @@ export default function RootLayout({ children }) {
                 <main className="flex-1">{children}</main>
               </div>
               <Toaster />
+              <SonnerToaster richColors position="top-right" />
             </AuthProvider>
           </LocaleProvider>
         </body>
