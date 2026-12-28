@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, Suspense } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useEffect, useCallback, useMemo, Suspense } from 'react';
+import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { debounce } from 'lodash';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from "@/components/auth-provider";
@@ -27,9 +27,12 @@ export default function ProductsPage() {
 
 function Products() {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const supabase = useMemo(() => createClient(), []);
   const initialRegion = searchParams.get("region") || "";
+  const urlPageParam = Number.parseInt(searchParams.get("page") || "1", 10);
+  const urlPage = Number.isFinite(urlPageParam) && urlPageParam > 0 ? urlPageParam : 1;
   const { user } = useAuth();
   const { t } = useTranslation();
 
@@ -48,7 +51,7 @@ function Products() {
     setPublicSearchInput: setSearchInput,
     setPublicSearchTerm: setSearchTerm,
     setPublicSortOrder: setSortOrder,
-    setPublicCategoryId: handleCategoryToggle,
+    setPublicCategoryId: toggleCategoryStore,
     setPublicPage: setPage,
     fetchPublicCategories,
     fetchPublicProducts,
@@ -56,12 +59,22 @@ function Products() {
 
   const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
 
-  // Sync URL ?region= param into global store on mount / param change.
+  const updateUrlPage = useCallback((nextPage) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("page", String(nextPage));
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  }, [pathname, router, searchParams]);
+
+  // Sync URL ?region= and ?page= params into global store on mount / URL change.
   useEffect(() => {
     if (initialRegion) {
       setRegion(initialRegion);
     }
   }, [initialRegion, setRegion]);
+
+  useEffect(() => {
+    setPage(urlPage);
+  }, [urlPage, setPage]);
 
   // Fetch filter categories once via global store.
   useEffect(() => {
@@ -72,8 +85,9 @@ function Products() {
   const debouncedSetSearchTerm = useMemo(
     () => debounce((value) => {
       setSearchTerm(value);
+      updateUrlPage(1);
     }, 400),
-    [setSearchTerm]
+    [setSearchTerm, updateUrlPage]
   );
   useEffect(() => () => debouncedSetSearchTerm.cancel(), [debouncedSetSearchTerm]);
 
@@ -84,10 +98,26 @@ function Products() {
 
   const handleRegionChange = (value) => {
     setRegion(value);
+    const params = new URLSearchParams(searchParams.toString());
+    if (value) params.set("region", value);
+    else params.delete("region");
+    params.set("page", "1");
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   };
 
   const handleSortChange = (value) => {
     setSortOrder(value);
+    updateUrlPage(1);
+  };
+
+  const handleCategoryToggle = (id) => {
+    toggleCategoryStore(id);
+    updateUrlPage(1);
+  };
+
+  const handlePageChange = (nextPage) => {
+    setPage(nextPage);
+    updateUrlPage(nextPage);
   };
 
   useEffect(() => {
@@ -203,11 +233,11 @@ function Products() {
 
               {totalPages > 1 && (
                 <div className="flex items-center justify-center gap-4 pt-4">
-                  <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(p => Math.max(1, p - 1))}>
+                  <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => handlePageChange(Math.max(1, page - 1))}>
                     <ChevronLeft className="w-4 h-4 mr-1" /> {t("products.prev")}
                   </Button>
                   <span className="text-sm text-gray-600">{t("products.pageOf", { page, total: totalPages })}</span>
-                  <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage(p => Math.min(totalPages, p + 1))}>
+                  <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => handlePageChange(Math.min(totalPages, page + 1))}>
                     {t("products.next")} <ChevronRight className="w-4 h-4 ml-1" />
                   </Button>
                 </div>

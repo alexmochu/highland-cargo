@@ -1,6 +1,11 @@
 "use client";
+import { Suspense } from "react";
 import ProductsTab from "@/components/admin/Tabs/ProductsTab";
 
 export default function AdminProductsPage() {
-  return <ProductsTab />;
+  return (
+    <Suspense>
+      <ProductsTab />
+    </Suspense>
+  );
 }

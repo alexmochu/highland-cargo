@@ -1,5 +1,6 @@
 "use client";
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
@@ -10,19 +11,46 @@ import Pagination from "@/components/ui/pagination";
 import Image from 'next/image';
 
 export default function ProductsTab() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const urlPageParam = Number.parseInt(searchParams.get("page") || "1", 10);
+  const urlPage = Number.isFinite(urlPageParam) && urlPageParam > 0 ? urlPageParam : 1;
+
   const {
     products, categories, partners, suppliers, total, page, setPage, pageSize, loading,
     editing, setEditing, filterCategory, setFilterCategory, addOrUpdate, remove
   } = useProducts({ pageSize: 10 });
 
   const [open, setOpen] = useState(false);
+
+  const updateUrlPage = useCallback((nextPage) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("page", String(nextPage));
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  }, [pathname, router, searchParams]);
+
+  useEffect(() => {
+    setPage(urlPage);
+  }, [urlPage, setPage]);
+
+  const handlePageChange = (nextPage) => {
+    setPage(nextPage);
+    updateUrlPage(nextPage);
+  };
+
+  const handleFilterCategoryChange = (cat) => {
+    setFilterCategory(cat);
+    updateUrlPage(1);
+  };
+
   return (
     <>
       <Card>
         <CardHeader className="flex items-center justify-between">
           <CardTitle>Products</CardTitle>
           <div className="flex gap-2">
-            <Select onValueChange={(v)=>setFilterCategory(v)} value={filterCategory || ""}>
+            <Select onValueChange={handleFilterCategoryChange} value={filterCategory || ""}>
               <SelectTrigger className="bg-orange-500 text-white w-56"><SelectValue placeholder="Filter by Category" /></SelectTrigger>
               <SelectContent className="bg-white">
                 <SelectItem value="all">All</SelectItem>
@@ -75,7 +103,7 @@ export default function ProductsTab() {
             </tbody>
           </table></div>
 
-          <Pagination page={page} total={total} pageSize={pageSize} onPageChange={setPage} />
+          <Pagination page={page} total={total} pageSize={pageSize} onPageChange={handlePageChange} />
         </CardContent>
       </Card>
 
