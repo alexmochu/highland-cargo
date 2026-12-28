@@ -53,7 +53,7 @@ export async function generateMetadata({ params }) {
   const rawPrice = product.price ? String(product.price).trim() : "";
   const priceLabel = rawPrice && rawPrice !== "0" && rawPrice !== "$0" ? ` Price: ${rawPrice}.` : "";
   const summary = product.description?.trim().slice(0, 120) || `Source ${product.name} with reliable global logistics.`;
-  const image = getURL(`/products/${id}/opengraph-image`);
+  const image = product.product_images?.[0]?.image_url || getURL("/highland-cargo.png");
 
   return buildPageMetadata({
     title: `${product.name}${regionLabel}`,

@@ -25,13 +25,7 @@ export function buildPageMetadata({
     ? `${baseDesc} ${cta}`.trim()
     : baseDesc;
 
-  const ogParams = new URLSearchParams({
-    title: fullTitle,
-    description: baseDesc,
-    badge,
-    cta: ctaLabel,
-  });
-  const rawImage = image || getURL(`/api/og?${ogParams.toString()}`);
+  const rawImage = image || getURL("/highland-cargo.png");
   const imageUrl = rawImage.startsWith("http") ? rawImage : getURL(rawImage);
   const canonicalUrl = getURL(path);
 

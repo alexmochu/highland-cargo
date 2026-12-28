@@ -30,7 +30,7 @@ const plexSans = localFont({
 const title = 'Highland Cargo Africa: Global Logistic Solutions';
 const description = 'Moving Anything Anywhere, Fast — International air & sea freight, global sourcing from Dubai, China, and the UK, and customs clearance across Kenya & East Africa. Request a quote today.';
 const siteUrl = getURL();
-const ogImageUrl = getURL('/api/og?title=Highland%20Cargo%20Africa&description=International%20air%20%26%20sea%20freight%2C%20global%20sourcing%20from%20Dubai%2C%20China%20%26%20UK%20to%20Kenya%20%26%20East%20Africa.&badge=Worldwide%20Shipping%20%C2%B7%20Secure%20Payments&cta=Request%20a%20Quote');
+const ogImageUrl = getURL('/highland-cargo.png');
 
 export const metadata = {
   metadataBase: new URL(siteUrl),
