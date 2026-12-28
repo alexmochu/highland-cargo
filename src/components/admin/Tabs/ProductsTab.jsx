@@ -80,19 +80,16 @@ export default function ProductsTab() {
       </Card>
 
       {open && (
-        <div className="fixed inset-0 flex items-center justify-center p-4 z-50">
-          <div className="rounded shadow max-w-md w-full">
-            <ProductModal
-              isOpen={open}
-              onClose={() => { setOpen(false); setEditing(null); }}
-              onSave={(vals) => addOrUpdate(vals)}
-              product={editing}
-              categories={categories}
-              partners={partners}
-              suppliers={suppliers}
-            />
-          </div>
-        </div>
+        <ProductModal
+          key={editing?.id || "new"}
+          isOpen={open}
+          onClose={() => { setOpen(false); setEditing(null); }}
+          onSave={(vals) => addOrUpdate(vals)}
+          product={editing}
+          categories={categories}
+          partners={partners}
+          suppliers={suppliers}
+        />
       )}
     </>
   );

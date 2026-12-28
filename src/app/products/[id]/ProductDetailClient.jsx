@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo, Suspense } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from "@/components/auth-provider";
+import { useProductStore } from "@/store/product-store";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
 import Image from 'next/image';
@@ -24,34 +25,32 @@ function ProductDetailContent() {
     const { user } = useAuth();
     const supabase = useMemo(() => createClient(), []);
 
-    const [product, setProduct] = useState(null);
-    const [loading, setLoading] = useState(true);
+    const { publicProductDetails, fetchPublicProductById } = useProductStore();
+    const cachedProduct = id ? publicProductDetails[id] : null;
+    const [product, setProduct] = useState(cachedProduct || null);
+    const [loading, setLoading] = useState(!cachedProduct);
     const [activeImage, setActiveImage] = useState(0);
 
     useEffect(() => {
         if (!id) return;
+        let cancelled = false;
 
         (async () => {
-            const { data, error } = await supabase
-                .from("products")
-                .select(`
-                    *,
-                    suppliers(id, name, contact_email, phone),
-                    product_categories(name),
-                    product_pricing(min_quantity, max_quantity, price),
-                    product_images(image_url)
-                `)
-                .eq("id", id)
-                .single();
-
-            if (error) {
-                console.error("Error fetching product:", error);
-            } else {
-                setProduct(data);
+            if (cachedProduct) {
+                setProduct(cachedProduct);
+                setLoading(false);
+                return;
             }
-            setLoading(false);
+            setLoading(true);
+            const data = await fetchPublicProductById(supabase, id);
+            if (!cancelled) {
+                if (data) setProduct(data);
+                setLoading(false);
+            }
         })();
-    }, [id, supabase]);
+
+        return () => { cancelled = true; };
+    }, [id, supabase, cachedProduct, fetchPublicProductById]);
 
     const handleChatClick = (supplierId) => {
         if (!user) {

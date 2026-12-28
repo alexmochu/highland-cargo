@@ -119,11 +119,18 @@ export async function saveProduct(vals, id = null) {
   if (error) throw error;
 
   // --- 2. Handle images ---
-  const existingUrls = (product.product_images || []).map(img => img.image_url);
+  let existingUrls = [];
+  if (id) {
+    const { data: existingImgs } = await supabase
+      .from("product_images")
+      .select("image_url")
+      .eq("product_id", id);
+    existingUrls = (existingImgs || []).map(img => img.image_url);
+  }
 
   // Separate new uploads from old ones
   const newFiles = vals.images?.filter(i => i.file) || [];
-  const keptUrls = vals.images?.filter(i => i.image_url)?.map(i => i.image_url) || [];
+  const keptUrls = vals.images?.map(i => i.image_url || i.previewUrl).filter(Boolean) || [];
 
   // Find deleted ones
   const deleted = existingUrls.filter(url => !keptUrls.includes(url));
@@ -159,7 +166,20 @@ export async function saveProduct(vals, id = null) {
     }
   }
 
-  return product;
+  // Return the saved product with relations so global state updates without a full refresh
+  const { data: fullProduct } = await supabase
+    .from("products")
+    .select(`
+      *,
+      product_categories!products_category_id_fkey(name),
+      partners!products_partner_id_fkey(name),
+      suppliers!products_supplier_id_fkey(name),
+      product_images(image_url)
+    `)
+    .eq("id", product.id)
+    .single();
+
+  return fullProduct || product;
 }
 
 export async function deleteProduct(id) {

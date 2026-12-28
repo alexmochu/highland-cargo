@@ -23,34 +23,51 @@ const schema = z.object({
   images: z.any().optional(), // will handle validation in componen
 });
 
+const EMPTY_VALUES = {
+  name: "",
+  price: "",
+  info: "",
+  description: "",
+  category_id: "",
+  partner_id: null,
+  supplier_id: null,
+  region: undefined,
+  added_by_admin: true,
+  images: [],
+};
+
+const toFormValues = (product) => {
+  if (!product) return EMPTY_VALUES;
+  const normalizedRegion = product.region
+    ? String(product.region).trim().toLowerCase()
+    : undefined;
+  return {
+    name: product.name || "",
+    price: product.price || "",
+    info: product.info || "",
+    description: product.description || "",
+    category_id: product.category_id ? String(product.category_id) : "",
+    partner_id: product.partner_id ? String(product.partner_id) : null,
+    supplier_id: product.supplier_id ? String(product.supplier_id) : null,
+    region: ["dubai", "china", "uk"].includes(normalizedRegion) ? normalizedRegion : undefined,
+    added_by_admin: product.added_by_admin ?? true,
+    images: product.product_images
+      ? product.product_images.map((img) => ({ previewUrl: img.image_url, file: null }))
+      : [],
+  };
+};
+
 export default function ProductModal({ isOpen, onClose, onSave, product, categories, partners, suppliers }) {
   const { control, register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(schema),
-    defaultValues: {
-      name: "", price: "", info: "", description: "", category_id: "", partner_id: null, supplier_id: null, region: null, added_by_admin: true, images: [],
-    },
+    defaultValues: toFormValues(product),
   });
 
   useEffect(() => {
     if (isOpen) {
-      reset(product ? {
-        name: product.name || "",
-        price: product.price || "",
-        info: product.info || "",
-        description: product.description || "",
-        category_id: product.category_id || "",
-        partner_id: product.partner_id || null,
-        supplier_id: product.supplier_id || null,
-        region: product.region || null,
-        added_by_admin: product.added_by_admin ?? true,
-        images: product.product_images 
-        ? product.product_images.map(img => ({ previewUrl: img.image_url, file: null }))
-        : [],
-      } : {
-        name: "", price: "", info: "", description: "", category_id: "", partner_id: null, supplier_id: null, region: null, added_by_admin: true, images: [],
-      });
+      reset(toFormValues(product));
     }
-  }, [product, reset, isOpen]);
+  }, [product, reset, isOpen, categories]);
 
   const submit = async (vals) => { 
     try {
@@ -80,10 +97,10 @@ export default function ProductModal({ isOpen, onClose, onSave, product, categor
             name="category_id"
             control={control}
             render={({ field }) => (
-              <Select onValueChange={(v) => field.onChange(v || null)} value={field.value || ""}>
+              <Select onValueChange={(v) => field.onChange(v || "")} value={field.value ? String(field.value) : ""}>
                 <SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
                 <SelectContent className="bg-white">
-                  {categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                  {categories.map(c => <SelectItem key={c.id} value={String(c.id)}>{c.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             )}
@@ -94,7 +111,7 @@ export default function ProductModal({ isOpen, onClose, onSave, product, categor
             name="region"
             control={control}
             render={({ field }) => (
-              <Select onValueChange={(v) => field.onChange(v || null)} value={field.value || ""}>
+              <Select onValueChange={(v) => field.onChange(v || undefined)} value={field.value ? String(field.value).trim().toLowerCase() : ""}>
                 <SelectTrigger><SelectValue placeholder="Select region" /></SelectTrigger>
                 <SelectContent className="bg-white">
                   {["dubai","china","uk"].map(r => <SelectItem key={r} value={r}>{r.toUpperCase()}</SelectItem>)}
@@ -108,11 +125,11 @@ export default function ProductModal({ isOpen, onClose, onSave, product, categor
             name="partner_id"
             control={control}
             render={({ field }) => (
-              <Select onValueChange={(v) => field.onChange(v === "all" ? null : v)} value={field.value || "all"}>
+              <Select onValueChange={(v) => field.onChange(v === "all" ? null : v)} value={field.value ? String(field.value) : "all"}>
                 <SelectTrigger><SelectValue placeholder="Partner (optional)" /></SelectTrigger>
                 <SelectContent className="bg-white">
                   <SelectItem value="all">None</SelectItem>
-                  {partners.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                  {partners.map(p => <SelectItem key={p.id} value={String(p.id)}>{p.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             )}
@@ -122,11 +139,11 @@ export default function ProductModal({ isOpen, onClose, onSave, product, categor
             name="supplier_id"
             control={control}
             render={({ field }) => (
-              <Select onValueChange={(v) => field.onChange(v === "all" ? null : v)} value={field.value || "all"}>
+              <Select onValueChange={(v) => field.onChange(v === "all" ? null : v)} value={field.value ? String(field.value) : "all"}>
                 <SelectTrigger><SelectValue placeholder="Supplier (optional)" /></SelectTrigger>
                 <SelectContent className="bg-white">
                   <SelectItem value="all">None</SelectItem>
-                  {suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+                  {suppliers.map(s => <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             )}

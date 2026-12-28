@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState, useCallback, useMemo, Suspense } from 'react';
+import { useEffect, useMemo, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { debounce } from 'lodash';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from "@/components/auth-provider";
+import { useProductStore } from "@/store/product-store";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardContent, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,6 @@ import { motion } from "framer-motion";
 import Link from 'next/link';
 import Image from 'next/image';
 import { ChevronLeft, ChevronRight, MessageCircle } from "lucide-react";
-import { escapeForOrFilter } from '@/utils/helpers';
 import { useTranslation } from '@/i18n/LocaleProvider';
 
 const PAGE_SIZE = 12;
@@ -33,34 +33,47 @@ function Products() {
   const { user } = useAuth();
   const { t } = useTranslation();
 
-  const [region, setRegion] = useState(initialRegion);
-  const [products, setProducts] = useState([]);
-  const [count, setCount] = useState(0);
-  const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(true);
-  const [searchInput, setSearchInput] = useState("");
-  const [searchTerm, setSearchTerm] = useState("");
-  const [sortOrder, setSortOrder] = useState("asc");
-  const [categories, setCategories] = useState([]);
-  const [categoryId, setCategoryId] = useState(null);
+  const {
+    categories,
+    publicProducts: products,
+    publicTotal: count,
+    publicPage: page,
+    publicRegion: region,
+    publicSearchInput: searchInput,
+    publicSearchTerm: searchTerm,
+    publicSortOrder: sortOrder,
+    publicCategoryId: categoryId,
+    publicLoading: loading,
+    setPublicRegion: setRegion,
+    setPublicSearchInput: setSearchInput,
+    setPublicSearchTerm: setSearchTerm,
+    setPublicSortOrder: setSortOrder,
+    setPublicCategoryId: handleCategoryToggle,
+    setPublicPage: setPage,
+    fetchPublicCategories,
+    fetchPublicProducts,
+  } = useProductStore();
 
   const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
 
-  // Fetch filter categories once.
+  // Sync URL ?region= param into global store on mount / param change.
   useEffect(() => {
-    (async () => {
-      const { data } = await supabase.from("product_categories").select("id,name");
-      setCategories(data || []);
-    })();
-  }, [supabase]);
+    if (initialRegion) {
+      setRegion(initialRegion);
+    }
+  }, [initialRegion, setRegion]);
+
+  // Fetch filter categories once via global store.
+  useEffect(() => {
+    fetchPublicCategories(supabase);
+  }, [supabase, fetchPublicCategories]);
 
   // Debounce raw keystrokes into a settled search term, and reset to page 1.
   const debouncedSetSearchTerm = useMemo(
     () => debounce((value) => {
       setSearchTerm(value);
-      setPage(1);
     }, 400),
-    []
+    [setSearchTerm]
   );
   useEffect(() => () => debouncedSetSearchTerm.cancel(), [debouncedSetSearchTerm]);
 
@@ -71,66 +84,15 @@ function Products() {
 
   const handleRegionChange = (value) => {
     setRegion(value);
-    setPage(1);
   };
 
   const handleSortChange = (value) => {
     setSortOrder(value);
-    setPage(1);
-  };
-
-  const handleCategoryToggle = (id) => {
-    setCategoryId((current) => (current === id ? null : id));
-    setPage(1);
   };
 
   useEffect(() => {
-    let cancelled = false;
-
-    (async () => {
-      setLoading(true);
-
-      const from = (page - 1) * PAGE_SIZE;
-      const to = from + PAGE_SIZE - 1;
-
-      let query = supabase
-        .from("products")
-        .select(`
-          *,
-          suppliers(id, name),
-          product_categories(name),
-          product_pricing(min_quantity, max_quantity, price),
-          product_images(image_url)
-        `, { count: "exact" })
-        .order("price", { ascending: sortOrder === "asc", nullsFirst: false })
-        .order("created_at", { ascending: false })
-        .range(from, to);
-
-      if (region) query = query.eq("region", region);
-
-      if (categoryId) query = query.eq("category_id", categoryId);
-
-      if (searchTerm.trim()) {
-        const pattern = escapeForOrFilter(`%${searchTerm.trim()}%`);
-        query = query.or(`name.ilike.${pattern},description.ilike.${pattern}`);
-      }
-
-      const { data, error, count: total } = await query;
-
-      if (cancelled) return;
-      if (error) {
-        console.error("Error fetching products:", error);
-        setProducts([]);
-        setCount(0);
-      } else {
-        setProducts(data || []);
-        setCount(total || 0);
-      }
-      setLoading(false);
-    })();
-
-    return () => { cancelled = true; };
-  }, [supabase, region, searchTerm, sortOrder, categoryId, page]);
+    fetchPublicProducts(supabase, { pageSize: PAGE_SIZE });
+  }, [supabase, region, searchTerm, sortOrder, categoryId, page, fetchPublicProducts]);
 
   const handleChatClick = (supplierId) => {
     if (!user) {
