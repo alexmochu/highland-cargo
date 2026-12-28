@@ -1,8 +1,10 @@
 "use client";
-import React from "react";
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Users, Truck, Warehouse, Factory } from "lucide-react";
 import useAnalytics from "@/hooks/admin/useAnalytics";
+import { fetchProductInquiries } from "@/services/adminService";
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend } from "recharts";
 
 const COLORS = ["#1b3a63", "#3d8bfd", "#767e88", "#2c4e7c", "#a8b3c2", "#0e1116"];
@@ -23,6 +25,13 @@ function StatCard({ label, value, icon: Icon, loading }) {
 
 export default function AnalyticsTab() {
   const { usersCount, shipmentsCount, partnersCount, suppliersCount, trending, byStatus, byCategory, categoriesMap, loading } = useAnalytics();
+  const [recentInquiries, setRecentInquiries] = useState([]);
+
+  useEffect(() => {
+    fetchProductInquiries({ page: 1, pageSize: 5 })
+      .then(({ data }) => setRecentInquiries(data || []))
+      .catch(() => {});
+  }, []);
 
   const statusData = (byStatus || []).map(s => ({ name: s.status, value: Number(s.count) }));
   const categoryData = (byCategory || []).map(c => ({ name: categoriesMap?.[c.category_id] || "Uncategorized", value: Number(c.count) }));
@@ -81,6 +90,37 @@ export default function AnalyticsTab() {
               </Bar>
             </BarChart>
           </ResponsiveContainer>
+        </CardContent>
+      </Card>
+
+      <Card className="lg:col-span-2">
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle>Recent product inquiries</CardTitle>
+          <Link href="/admin/inquiries" className="text-xs font-semibold text-freight hover:underline">
+            View all
+          </Link>
+        </CardHeader>
+        <CardContent>
+          {recentInquiries.length > 0 ? (
+            <ul className="divide-y divide-line -my-3">
+              {recentInquiries.map((inq) => (
+                <li key={inq.id} className="py-3 flex items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-ink truncate">
+                      {inq.name} · <span className="text-freight">{inq.products?.name || inq.product_name || "Product"}</span>
+                    </p>
+                    <p className="text-xs text-text-3 truncate">{inq.email} · {inq.phone}</p>
+                    <p className="text-xs text-text-2 line-clamp-1 mt-0.5">{inq.message}</p>
+                  </div>
+                  <span className="text-[11px] font-semibold uppercase px-2 py-0.5 bg-paper-dim border border-line shrink-0">
+                    {inq.status || "new"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-text-3">No product inquiries yet.</p>
+          )}
         </CardContent>
       </Card>
     </div>

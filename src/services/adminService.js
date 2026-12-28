@@ -269,6 +269,37 @@ export async function deleteRole(id) {
   if (error) throw error;
 }
 
+/* -------------------- Product Inquiries -------------------- */
+export async function fetchProductInquiries({ page = 1, pageSize = 10 } = {}) {
+  const select = `*, products(id, name)`;
+  const { data, error, count } = await paginatedSelect({
+    table: "product_inquiries",
+    select,
+    page,
+    pageSize,
+    orderBy: "created_at",
+    ascending: false,
+  });
+  if (error) throw error;
+  return { data: data || [], count: count || 0 };
+}
+
+export async function updateProductInquiryStatus(id, status) {
+  const { error } = await supabase
+    .from("product_inquiries")
+    .update({ status })
+    .eq("id", id);
+  if (error) throw error;
+}
+
+export async function deleteProductInquiry(id) {
+  const { error } = await supabase
+    .from("product_inquiries")
+    .delete()
+    .eq("id", id);
+  if (error) throw error;
+}
+
 /* -------------------- Analytics -------------------- */
 export async function fetchAnalytics() {
   const profilesCountPromise = supabase.from("profiles").select("*", { count: "exact", head: true });

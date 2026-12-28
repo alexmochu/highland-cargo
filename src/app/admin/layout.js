@@ -8,7 +8,7 @@ import { canViewModule } from "@/lib/permissions";
 import {
   LayoutDashboard, Package, Truck, Warehouse, Contact, UserCog,
   ChevronDown, ChevronLeft, ChevronRight, LogOut, Loader2, ShieldAlert,
-  ShoppingCart, FileText, ShoppingBag, Boxes, Wallet, Terminal, BarChart3, Settings, Briefcase, BookOpen,
+  ShoppingCart, FileText, ShoppingBag, Boxes, Wallet, Terminal, BarChart3, Settings, Briefcase, BookOpen, MessageSquareText,
 } from "lucide-react";
 
 // Roles that can reach /admin at all (module-level visibility is then
@@ -25,6 +25,7 @@ const NAV_ITEMS = [
       { name: "Products", href: "/admin/products" },
     ],
   },
+  { name: "Inquiries", href: "/admin/inquiries", icon: MessageSquareText, module: null },
   { name: "Shipments", href: "/admin/shipments", icon: Truck, module: "shipments" },
   {
     name: "Sales", icon: ShoppingCart, module: "orders",
