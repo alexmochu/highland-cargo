@@ -156,6 +156,18 @@ function Products() {
 
         {/* Products Grid */}
         <main className="md:col-span-3 space-y-6">
+          {/* Wholesale Banner */}
+          <div className="bg-white border border-blue-100 rounded-xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wide bg-amber-100 text-amber-800 mb-1">
+                Wholesale &amp; Bulk Orders
+              </span>
+              <p className="text-sm text-gray-600">
+                Direct wholesale sourcing from Dubai, China, and the UK with worldwide shipping and secure payments.
+              </p>
+            </div>
+          </div>
+
           {/* Search + Sort */}
           <div className="flex flex-wrap gap-4 items-center">
             <Input placeholder={t("products.searchPlaceholder")} value={searchInput} onChange={handleSearchChange} />

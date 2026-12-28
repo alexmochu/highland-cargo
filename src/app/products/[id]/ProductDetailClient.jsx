@@ -170,7 +170,7 @@ function ProductDetailContent() {
                     {/* Product Info */}
                     <div className="space-y-8">
                         <div>
-                            <div className="flex items-center gap-2 mb-2">
+                            <div className="flex flex-wrap items-center gap-2 mb-2">
                                 <span className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-medium uppercase tracking-wide">
                                     {product.product_categories?.name || "Uncategorized"}
                                 </span>
@@ -179,6 +179,9 @@ function ProductDetailContent() {
                                         {product.region}
                                     </span>
                                 )}
+                                <span className="px-3 py-1 bg-amber-100 text-amber-800 rounded-full text-xs font-semibold uppercase tracking-wide">
+                                    Wholesale Available
+                                </span>
                             </div>
                             <h1 className="text-3xl md:text-4xl font-bold text-gray-900">{product.name}</h1>
                             <p className="text-lg text-gray-500 mt-2">by {supplierName}</p>

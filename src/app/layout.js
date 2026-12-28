@@ -27,8 +27,8 @@ const plexSans = localFont({
   display: "swap",
 });
 
-const title = 'Highland Cargo Africa: Global Logistic Solutions';
-const description = 'Moving Anything Anywhere, Fast — International air & sea freight, global sourcing from Dubai, China, and the UK, and customs clearance across Kenya & East Africa. Request a quote today.';
+const title = 'Highland Cargo Africa: Global Wholesale & Logistic Solutions';
+const description = 'Moving Anything Anywhere, Fast — Wholesale sourcing, bulk procurement, and international air & sea freight from Dubai, China, and the UK to Kenya & East Africa. Request a wholesale quote today.';
 const siteUrl = getURL();
 const ogImageUrl = getURL('/highland-cargo.png');
 
@@ -38,13 +38,15 @@ export const metadata = {
   description,
   keywords: [
     'Highland Cargo Africa',
+    'wholesale suppliers Kenya',
+    'wholesale sourcing Dubai China UK',
+    'bulk cargo shipping Kenya',
     'cargo shipping Kenya',
     'air freight Nairobi',
     'sea freight Mombasa',
     'Dubai to Kenya shipping',
     'China to Kenya shipping',
     'UK to Kenya cargo',
-    'global sourcing Africa',
     'customs clearance East Africa',
   ],
   alternates: {

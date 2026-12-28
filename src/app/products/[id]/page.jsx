@@ -56,15 +56,17 @@ export async function generateMetadata({ params }) {
   const image = product.product_images?.[0]?.image_url || getURL("/highland-cargo.png");
 
   return buildPageMetadata({
-    title: `${product.name}${regionLabel}`,
+    title: `${product.name}${regionLabel} — Wholesale`,
     description: `${categoryLabel}${summary}${priceLabel}`,
-    cta: "Send an inquiry or request a quote today — Worldwide shipping & secure payments.",
+    cta: "Wholesale & bulk orders available. Send an inquiry or request a quote today — Worldwide shipping & secure payments.",
     path: `/products/${id}`,
     image,
     keywords: [
       product.name,
+      `${product.name} wholesale`,
       product.product_categories?.name,
       product.region,
+      "wholesale",
       "Highland Cargo Africa",
       "worldwide shipping",
     ].filter(Boolean),
