@@ -50,9 +50,10 @@ export async function generateMetadata({ params }) {
   const categoryLabel = product.product_categories?.name
     ? `${product.product_categories.name} · `
     : "";
-  const priceLabel = product.price ? ` Price: ${product.price}.` : "";
+  const rawPrice = product.price ? String(product.price).trim() : "";
+  const priceLabel = rawPrice && rawPrice !== "0" && rawPrice !== "$0" ? ` Price: ${rawPrice}.` : "";
   const summary = product.description?.trim().slice(0, 120) || `Source ${product.name} with reliable global logistics.`;
-  const image = product.product_images?.[0]?.image_url || getURL("/highland-cargo.png");
+  const image = getURL(`/products/${id}/opengraph-image`);
 
   return buildPageMetadata({
     title: `${product.name}${regionLabel}`,

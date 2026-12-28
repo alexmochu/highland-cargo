@@ -12,6 +12,8 @@ export function buildPageMetadata({
   title,
   description,
   cta = DEFAULT_CTA,
+  badge = "Worldwide Shipping · Secure Payments",
+  ctaLabel = "Request a Quote",
   path = "/",
   image,
   type = "website",
@@ -23,7 +25,13 @@ export function buildPageMetadata({
     ? `${baseDesc} ${cta}`.trim()
     : baseDesc;
 
-  const rawImage = image || getURL("/highland-cargo.png");
+  const ogParams = new URLSearchParams({
+    title: fullTitle,
+    description: baseDesc,
+    badge,
+    cta: ctaLabel,
+  });
+  const rawImage = image || getURL(`/api/og?${ogParams.toString()}`);
   const imageUrl = rawImage.startsWith("http") ? rawImage : getURL(rawImage);
   const canonicalUrl = getURL(path);
 
