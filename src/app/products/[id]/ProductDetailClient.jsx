@@ -3,25 +3,13 @@
 import { useEffect, useState, useMemo, Suspense } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { useAuth } from "@/components/auth-provider";
 import { useProductStore } from "@/store/product-store";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ChevronLeft, Globe, Leaf, ShieldCheck, Share2, Copy, Check, MessageSquareText } from "lucide-react";
+import ProductInquiryModal from "@/components/ProductInquiryModal";
+import { buildWhatsAppLink, trackConversion } from "@/lib/analytics";
+import { ChevronLeft, Globe, Leaf, ShieldCheck, Share2, Copy, Check, MessageSquareText, MessageCircle, Clock, CreditCard } from "lucide-react";
 import Image from 'next/image';
 import { toast } from "sonner";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
-import { zodResolver } from "@hookform/resolvers/zod";
-
-const inquirySchema = z.object({
-    name: z.string().min(2, "Please input your name"),
-    email: z.string().email("Please input a valid email"),
-    phone: z.string().min(5, "Please input your phone"),
-    message: z.string().min(5, "Please input your message"),
-});
 
 export default function ProductDetailClient() {
     return (
@@ -34,7 +22,6 @@ export default function ProductDetailClient() {
 function ProductDetailContent() {
     const { id } = useParams();
     const router = useRouter();
-    const { user } = useAuth();
     const supabase = useMemo(() => createClient(), []);
 
     const { publicProductDetails, fetchPublicProductById } = useProductStore();
@@ -44,16 +31,6 @@ function ProductDetailContent() {
     const [activeImage, setActiveImage] = useState(0);
     const [inquiryOpen, setInquiryOpen] = useState(false);
     const [copied, setCopied] = useState(false);
-
-    const {
-        register,
-        handleSubmit,
-        reset,
-        formState: { errors, isSubmitting },
-    } = useForm({
-        resolver: zodResolver(inquirySchema),
-        defaultValues: { name: "", email: "", phone: "", message: "" },
-    });
 
     useEffect(() => {
         if (!id) return;
@@ -76,13 +53,25 @@ function ProductDetailContent() {
         return () => { cancelled = true; };
     }, [id, supabase, cachedProduct, fetchPublicProductById]);
 
+    useEffect(() => {
+        if (product?.id) {
+            trackConversion("product_viewed", {
+                product_id: product.id,
+                product_name: product.name,
+                region: product.region || "",
+                category: product.product_categories?.name || "",
+            });
+        }
+    }, [product?.id, product?.name, product?.region, product?.product_categories?.name]);
+
     const shareUrl = typeof window !== "undefined" ? window.location.href : "";
-    const shareTitle = product ? `Check out ${product.name} on Highland Cargo` : "Highland Cargo Product";
+    const shareTitle = product ? `Check out ${product.name} (Wholesale) on Highland Cargo Africa` : "Highland Cargo Product";
 
     const handleCopyLink = async () => {
         try {
             await navigator.clipboard.writeText(shareUrl);
             setCopied(true);
+            trackConversion("product_shared", { channel: "copy_link", product_id: product?.id, product_name: product?.name });
             toast.success("Product link copied");
             setTimeout(() => setCopied(false), 2000);
         } catch {
@@ -94,33 +83,12 @@ function ProductDetailContent() {
         if (typeof navigator !== "undefined" && navigator.share) {
             try {
                 await navigator.share({ title: product?.name, text: shareTitle, url: shareUrl });
+                trackConversion("product_shared", { channel: "native", product_id: product?.id, product_name: product?.name });
             } catch {
                 // User cancelled share sheet
             }
         } else {
             handleCopyLink();
-        }
-    };
-
-    const onSubmitInquiry = async (vals) => {
-        try {
-            const { error } = await supabase.from("product_inquiries").insert([
-                {
-                    product_id: product.id,
-                    product_name: product.name,
-                    name: vals.name,
-                    email: vals.email,
-                    phone: vals.phone,
-                    message: vals.message,
-                    user_id: user?.id || null,
-                },
-            ]);
-            if (error) throw error;
-            toast.success("Inquiry submitted successfully");
-            reset();
-            setInquiryOpen(false);
-        } catch (err) {
-            toast.error(err?.message || "Failed to submit inquiry");
         }
     };
 
@@ -222,6 +190,24 @@ function ProductDetailContent() {
                             </div>
                         </div>
 
+                        {/* Transit & Payment Trust Strip */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-gray-600 bg-blue-50/40 border border-blue-100 rounded-xl p-4">
+                            <div className="flex items-start gap-2.5">
+                                <Clock className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
+                                <div>
+                                    <p className="font-semibold text-gray-900">Fast Hub Dispatch</p>
+                                    <p>Dubai 3–5d air · UK 5–7d air · China 7–10d air / 30d sea</p>
+                                </div>
+                            </div>
+                            <div className="flex items-start gap-2.5">
+                                <CreditCard className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                                <div>
+                                    <p className="font-semibold text-gray-900">Flexible Wholesale Payments</p>
+                                    <p>M-Pesa · Bank Transfer · Card (Paystack) · Verified Inspection</p>
+                                </div>
+                            </div>
+                        </div>
+
                         {/* Social Media Sharing */}
                         <div className="pt-2 border-t border-gray-100">
                             <p className="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
@@ -234,6 +220,7 @@ function ProductDetailContent() {
                                         href={`https://wa.me/?text=${encodeURIComponent(`${shareTitle} ${shareUrl}`)}`}
                                         target="_blank"
                                         rel="noopener noreferrer"
+                                        onClick={() => trackConversion("product_shared", { channel: "whatsapp", product_id: product.id })}
                                     >
                                         WhatsApp
                                     </a>
@@ -243,6 +230,7 @@ function ProductDetailContent() {
                                         href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`}
                                         target="_blank"
                                         rel="noopener noreferrer"
+                                        onClick={() => trackConversion("product_shared", { channel: "facebook", product_id: product.id })}
                                     >
                                         Facebook
                                     </a>
@@ -252,6 +240,7 @@ function ProductDetailContent() {
                                         href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareTitle)}&url=${encodeURIComponent(shareUrl)}`}
                                         target="_blank"
                                         rel="noopener noreferrer"
+                                        onClick={() => trackConversion("product_shared", { channel: "twitter", product_id: product.id })}
                                     >
                                         X / Twitter
                                     </a>
@@ -261,6 +250,7 @@ function ProductDetailContent() {
                                         href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`}
                                         target="_blank"
                                         rel="noopener noreferrer"
+                                        onClick={() => trackConversion("product_shared", { channel: "linkedin", product_id: product.id })}
                                     >
                                         LinkedIn
                                     </a>
@@ -278,95 +268,50 @@ function ProductDetailContent() {
                             </div>
                         </div>
 
-                        <div className="flex flex-col sm:flex-row gap-4 pt-4">
-                            <Button asChild size="lg" className="flex-1 bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-600/20">
-                                <a href="tel:+254707126666">Call Us · +254 707 126 666</a>
-                            </Button>
+                        <div className="flex flex-col sm:flex-row gap-3 pt-4">
                             <Button
                                 type="button"
                                 size="lg"
-                                variant="outline"
-                                className="flex-1 border-blue-200 text-blue-700 hover:bg-blue-50"
-                                onClick={() => setInquiryOpen(true)}
+                                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-600/20"
+                                onClick={() => {
+                                    trackConversion("inquiry_opened", { product_id: product.id, product_name: product.name });
+                                    setInquiryOpen(true);
+                                }}
                             >
                                 <MessageSquareText className="mr-2 h-4 w-4" />
                                 Inquiry
+                            </Button>
+                            <Button asChild size="lg" className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/20">
+                                <a
+                                    href={buildWhatsAppLink({
+                                        message: `Hi Highland Cargo, I'm interested in wholesale pricing for "${product.name}" (${shareUrl}).`,
+                                    })}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    onClick={() => trackConversion("whatsapp_clicked", { product_id: product.id, product_name: product.name })}
+                                >
+                                    <MessageCircle className="mr-2 h-4 w-4" />
+                                    WhatsApp Order
+                                </a>
+                            </Button>
+                            <Button asChild size="lg" variant="outline" className="border-gray-300 text-gray-800 hover:bg-gray-50">
+                                <a
+                                    href="tel:+254707126666"
+                                    onClick={() => trackConversion("call_clicked", { product_id: product.id, product_name: product.name })}
+                                >
+                                    Call +254 707 126 666
+                                </a>
                             </Button>
                         </div>
                     </div>
                 </div>
             </div>
 
-            {inquiryOpen && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-                    <div className="rounded shadow max-w-lg w-full">
-                        <Dialog open={inquiryOpen} onOpenChange={setInquiryOpen}>
-                            <DialogContent className="max-w-lg">
-                                <DialogHeader>
-                                    <DialogTitle>Product Inquiry — {product.name}</DialogTitle>
-                                </DialogHeader>
-                                <form onSubmit={handleSubmit(onSubmitInquiry)} className="space-y-4">
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="inquiry-name">
-                                            Name
-                                        </label>
-                                        <Input
-                                            id="inquiry-name"
-                                            placeholder="Please input your name"
-                                            {...register("name")}
-                                        />
-                                        {errors.name && <p className="text-red-500 text-sm mt-1">{errors.name.message}</p>}
-                                    </div>
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="inquiry-email">
-                                            Email
-                                        </label>
-                                        <Input
-                                            id="inquiry-email"
-                                            type="email"
-                                            placeholder="Please input your email"
-                                            {...register("email")}
-                                        />
-                                        {errors.email && <p className="text-red-500 text-sm mt-1">{errors.email.message}</p>}
-                                    </div>
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="inquiry-phone">
-                                            Phone
-                                        </label>
-                                        <Input
-                                            id="inquiry-phone"
-                                            type="tel"
-                                            placeholder="Please input your phone"
-                                            {...register("phone")}
-                                        />
-                                        {errors.phone && <p className="text-red-500 text-sm mt-1">{errors.phone.message}</p>}
-                                    </div>
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="inquiry-message">
-                                            Message
-                                        </label>
-                                        <Textarea
-                                            id="inquiry-message"
-                                            rows={4}
-                                            placeholder="Please input your message"
-                                            {...register("message")}
-                                        />
-                                        {errors.message && <p className="text-red-500 text-sm mt-1">{errors.message.message}</p>}
-                                    </div>
-                                    <div className="flex justify-end gap-2 pt-2">
-                                        <Button type="button" variant="outline" onClick={() => setInquiryOpen(false)}>
-                                            Cancel
-                                        </Button>
-                                        <Button type="submit" disabled={isSubmitting} className="bg-blue-600 hover:bg-blue-700 text-white">
-                                            {isSubmitting ? "Submitting..." : "Submit Inquiry"}
-                                        </Button>
-                                    </div>
-                                </form>
-                            </DialogContent>
-                        </Dialog>
-                    </div>
-                </div>
-            )}
+            <ProductInquiryModal
+                isOpen={inquiryOpen}
+                onClose={() => setInquiryOpen(false)}
+                product={product}
+            />
         </div>
     );
 }
